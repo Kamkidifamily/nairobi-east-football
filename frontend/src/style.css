@@ -4,3 +4,709 @@
 @media(max-width:760px){.topbar{height:70px}.topbar nav,.topbar>.admin-link{display:none}.mobile-menu{display:block}.mobile-nav{display:grid;grid-template-columns:repeat(2,1fr);gap:0;background:#19382a;padding:8px 5vw}.mobile-nav button{background:none;border:0;color:white;text-align:left;padding:13px 8px}.hero{grid-template-columns:1fr;padding-top:48px;min-height:0}.hero-art{min-height:290px;margin-top:24px}.pitch-lines{inset:5px 10px 12px}.hero-stamp{width:130px;height:130px;font-size:60px}.hero-foot{margin-top:40px}.stats-strip{grid-template-columns:1fr 1fr;gap:17px}.stats-strip div:nth-child(2){border:0}.section{padding-top:52px;padding-bottom:52px}.two-col{grid-template-columns:1fr;gap:25px}.comp-grid,.news-grid,.club-grid{grid-template-columns:1fr 1fr}.comp-tile{min-height:130px;padding:16px}.section-top{align-items:start;gap:15px}.section-top .text-btn{white-space:nowrap;margin-top:22px}.admin-grid{grid-template-columns:1fr}.admin-form.wide{grid-column:span 1}.footer-main{padding:40px 5vw;grid-template-columns:1fr 1fr;gap:28px}.footer-main>div:first-child{grid-column:span 2}.footer-bottom{padding:15px 5vw;flex-direction:column}.filter-row{align-items:flex-start;gap:10px;flex-direction:column}.filter-row select{width:100%}.table-title{padding:18px}.table-title h2{font-size:17px}.match-meta{font-size:9px}.competition-row{gap:10px;padding:13px}.setup-tag{display:none}.page-header h1{font-size:38px}}
 @media(max-width:420px){.comp-grid,.news-grid,.club-grid{grid-template-columns:1fr}.hero h1{font-size:43px}.hero-actions{flex-wrap:wrap}.admin-stats div{min-width:70px;padding:11px}.form-pair{grid-template-columns:1fr}.table-wrap table{font-size:10px}th,td{padding:11px 9px}}
 .admin-tabs{display:flex;gap:7px;flex-wrap:wrap;margin:18px 0 22px}.admin-tabs button{border:1px solid var(--line);background:#fff;border-radius:7px;padding:10px 14px;color:#536157;font-size:11px;font-weight:700}.admin-tabs button.selected{background:#193d2b;color:#fff;border-color:#193d2b}.admin-list-head,.admin-form-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:8px 0 15px}.admin-list-head h3{font:700 19px Manrope;margin:0}.admin-records{display:grid;gap:8px}.admin-record{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:12px 14px}.admin-record-main{display:flex;align-items:center;gap:12px;min-width:0}.admin-record-main>div{min-width:0}.admin-record-main b,.admin-record-main small{display:block}.admin-record-main b{font-size:12px;color:#26392d}.admin-record-main small{font-size:10px;color:#78847b;margin-top:4px;overflow-wrap:anywhere}.mini-badge{width:35px;height:35px;display:grid;place-items:center;background:#eff3e9;border-radius:50%;overflow:hidden;flex-shrink:0}.mini-badge img{width:100%;height:100%;object-fit:contain}.record-actions{display:flex;gap:6px;flex-shrink:0}.small-action{padding:7px 10px;background:#edf2e8;color:#294a34;font-size:10px}.danger-action{background:#f9eae7;color:#963e31}.admin-field{display:grid;gap:6px;font-size:11px;font-weight:700;color:#5d6a60}.admin-field input,.admin-field select,.admin-field textarea{padding:11px 12px;border:1px solid var(--line);border-radius:7px;background:white;width:100%;font-size:12px;color:#26372d}.admin-field textarea{min-height:90px;resize:vertical}.admin-field input[type=file]{padding:8px}.success-note{padding:11px 14px;background:#eaf3e6;border:1px solid #d4e4ce;color:#315e36;border-radius:7px;font-size:12px}.quick-actions{display:flex;gap:9px;flex-wrap:wrap}.admin-form-head h3{margin:0}.admin-form-head .text-btn{font-size:11px}@media(max-width:760px){.admin-record{align-items:flex-start;flex-direction:column}.record-actions{flex-wrap:wrap}.admin-list-head{align-items:flex-start}.admin-stats{width:100%}}
+
+/* Player registration management */
+.registration-layout{display:grid;gap:18px}
+.registration-toolbar{display:flex;align-items:end;justify-content:space-between;gap:16px;margin-top:8px}
+.registration-toolbar h3{font:700 19px Manrope;margin:0}
+.registration-toolbar .admin-hint{margin:5px 0 0}
+.registration-toolbar .admin-field{min-width:180px}
+.registration-record{align-items:center}
+.registration-actions{display:flex;align-items:center;justify-content:flex-end;gap:7px;flex-wrap:wrap}
+.registration-status{display:inline-flex;align-items:center;border-radius:20px;padding:6px 10px;font-size:10px;font-weight:800;background:#edf2e8;color:#385c3b;white-space:nowrap}
+.registration-status.status-pending{background:#fff3d9;color:#805b13}
+.registration-status.status-approved{background:#e5f1e5;color:#315e36}
+.registration-status.status-rejected{background:#f9eae7;color:#963e31}
+.registration-status.status-released{background:#edf0f0;color:#596763}
+@media(max-width:760px){.registration-toolbar{align-items:stretch;flex-direction:column}.registration-toolbar .admin-field{width:100%}.registration-record{align-items:flex-start}.registration-actions{justify-content:flex-start}}
+
+/* CLUB PROFILE PAGE */
+.club-card-clickable{width:100%;text-align:left;font:inherit;cursor:pointer;transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
+.club-card-clickable:hover{transform:translateY(-2px);border-color:var(--accent);box-shadow:0 8px 24px rgba(0,0,0,.07)}
+.club-card-content{min-width:0;flex:1}
+.club-status{display:inline-flex;align-items:center;width:max-content;padding:4px 9px;border-radius:20px;font-size:10px;font-weight:700;background:#edf2e7;color:#486d44;margin:3px 0}
+.club-status-inactive{background:#f0f0f0;color:#666}
+.club-status-suspended{background:#fae9e7;color:#a33b32}
+.club-profile-link{display:block;margin-top:10px;color:var(--accent);font-size:11px;font-weight:700}
+.club-profile-page{max-width:1120px}
+.profile-back{border:0;background:transparent;color:var(--accent);font-weight:700;cursor:pointer;padding:8px 0;margin-bottom:18px}
+.club-profile-hero{display:flex;align-items:center;gap:22px;padding:28px;background:white;border:1px solid var(--line);border-radius:12px}
+.club-profile-badge{width:88px;height:88px;flex-shrink:0;border-radius:50%;display:grid;place-items:center;overflow:hidden;background:#edf2e7;color:#486d44}
+.club-profile-badge img{width:100%;height:100%;object-fit:contain}
+.club-profile-heading h1{margin:5px 0;font-size:clamp(25px,4vw,36px)}
+.club-profile-heading p{margin:5px 0;color:#778178;font-size:13px}
+.club-profile-tags{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-top:8px}
+.club-verification{font-size:10px;color:#778178}
+.club-profile-description{margin:18px 0;color:#657064;line-height:1.7}
+.profile-section{margin-top:30px}
+.profile-section-heading{display:flex;align-items:end;justify-content:space-between;gap:12px;margin-bottom:14px}
+.profile-section-heading h2{margin:4px 0;font-size:21px}
+.profile-section-heading>span{font-size:12px;color:#778178}
+.profile-squad-grid,.profile-competition-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.profile-player,.profile-competition,.profile-fixture,.profile-discipline{background:white;border:1px solid var(--line);border-radius:9px;padding:15px}
+.profile-player{display:flex;align-items:center;gap:12px}
+.profile-shirt{display:grid;place-items:center;min-width:38px;height:38px;border-radius:8px;background:#edf2e7;color:#486d44;font-weight:800;font-size:12px}
+.profile-player b,.profile-player small{display:block}
+.profile-player b{font-size:13px}
+.profile-player small,.profile-competition p,.profile-competition small{font-size:11px;color:#778178;margin-top:4px}
+.profile-competition h3{font-size:14px;margin:0 0 6px}
+.profile-competition p{margin:0 0 9px}
+.profile-competition strong{display:block;font-size:13px}
+.profile-competition small{display:block}
+.profile-fixtures{display:grid;gap:10px}
+.profile-fixture-meta,.profile-fixture-footer{display:flex;justify-content:space-between;gap:10px;color:#778178;font-size:10px}
+.profile-fixture-teams{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;padding:14px 0}
+.profile-fixture-teams b{font-size:13px}
+.profile-fixture-teams b:last-child{text-align:right}
+.profile-fixture-teams strong{font-size:19px;white-space:nowrap}
+.profile-discipline{display:grid;gap:6px}
+.profile-discipline b{font-size:13px}
+.profile-discipline span,.profile-discipline small,.profile-discipline p{font-size:11px;color:#778178;margin:0}
+@media(max-width:600px){.club-profile-hero{align-items:flex-start;padding:18px;gap:14px}.club-profile-badge{width:62px;height:62px}.profile-squad-grid,.profile-competition-grid{grid-template-columns:1fr}.profile-fixture-teams{gap:6px}.profile-fixture-teams b{font-size:11px}.profile-fixture-teams strong{font-size:16px}}
+
+/* Preferred club XI */
+.preferred-lineup{overflow:hidden;border:1px solid #dce5dc;border-radius:16px;background:#fff}
+.lineup-pitch-heading,.lineup-pitch-footer{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:13px 17px;color:#66766a;font-size:10px;font-weight:800;letter-spacing:.1em}
+.lineup-pitch-heading b{color:#183d2b;font-size:12px;letter-spacing:0}
+.lineup-pitch{position:relative;isolation:isolate;display:flex;flex-direction:column;justify-content:space-around;gap:16px;min-height:570px;padding:24px 12px;overflow:hidden;background:linear-gradient(135deg,#1c7047,#155a39 55%,#104b32)}
+.lineup-pitch:before{content:"";position:absolute;inset:12px;border:1px solid rgba(255,255,255,.55);border-radius:5px;pointer-events:none}
+.pitch-halfway{position:absolute;z-index:-1;top:50%;left:12px;right:12px;border-top:1px solid rgba(255,255,255,.45)}
+.pitch-centre-circle{position:absolute;z-index:-1;top:50%;left:50%;width:118px;height:118px;border:1px solid rgba(255,255,255,.4);border-radius:50%;transform:translate(-50%,-50%)}
+.pitch-area{position:absolute;z-index:-1;left:50%;width:42%;height:9%;border:1px solid rgba(255,255,255,.4);transform:translateX(-50%)}
+.pitch-area-top{top:12px;border-top:0}
+.pitch-area-bottom{bottom:12px;border-bottom:0}
+.pitch-player-row{display:flex;justify-content:space-evenly;align-items:center;gap:8px;width:100%;position:relative}
+.pitch-player{display:flex;flex:0 1 125px;min-width:0;flex-direction:column;align-items:center;gap:4px;text-align:center;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.5)}
+.pitch-shirt-number{display:grid;place-items:center;width:34px;height:34px;border:2px solid rgba(255,255,255,.9);border-radius:50%;background:#d6ed77;color:#173b29;font-size:12px;font-weight:900;text-shadow:none;box-shadow:0 3px 10px rgba(0,0,0,.2)}
+.pitch-player b{max-width:100%;font-size:11px;line-height:1.25;overflow-wrap:anywhere}
+.pitch-player small{font-size:9px;color:#e1f0df;line-height:1.2}
+.lineup-pitch-footer{letter-spacing:0;font-weight:600}
+.lineup-unpublished{display:flex;align-items:center;gap:14px;padding:22px;border:1px dashed #cbd8cc;border-radius:14px;background:#f7faf6;color:#315b40}
+.lineup-unpublished div{display:grid;gap:5px}
+.lineup-unpublished b{font-size:13px}
+.lineup-unpublished span{font-size:12px;color:#718074;line-height:1.5}
+.public-club-ranking{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:15px;padding:12px 14px;border:1px solid #e1e9df;border-radius:11px;background:#f7faf5}
+.public-club-ranking>span{font-size:10px;font-weight:700;color:#718074;line-height:1.4}
+.public-club-ranking>div{display:grid;justify-items:end;gap:2px}
+.public-club-ranking strong{font-size:23px;line-height:1;color:#194b31}
+.public-club-ranking small{font-size:9px;color:#778579;text-align:right}
+@media(max-width:600px){
+ .lineup-pitch{min-height:490px;gap:13px;padding:20px 7px}
+ .pitch-player{flex-basis:82px;gap:3px}
+ .pitch-shirt-number{width:30px;height:30px;font-size:11px}
+ .pitch-player b{font-size:9px}
+ .pitch-player small{font-size:8px}
+ .pitch-centre-circle{width:86px;height:86px}
+ .lineup-pitch-heading,.lineup-pitch-footer{padding:11px 12px;font-size:9px}
+ .public-club-ranking{padding:10px}
+}
+
+
+/* Global typography refinement */
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  font-size: 15px;
+  line-height: 1.55;
+  letter-spacing: normal;
+  word-spacing: normal;
+  font-kerning: normal;
+}
+
+p, li, td, th, label, input, select, textarea, button {
+  word-spacing: normal;
+}
+
+h1, h2, h3 {
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+}
+
+.hero h1 {
+  letter-spacing: -0.04em;
+  line-height: 1.08;
+}
+
+.page-header h1 {
+  letter-spacing: -0.035em;
+  line-height: 1.15;
+}
+
+.match-meta,
+.match-venue,
+.competition-row span,
+.competition-row small {
+  line-height: 1.5;
+}
+
+.pitch-player b {
+  line-height: 1.35;
+  overflow-wrap: break-word;
+}
+
+/* Club directory spacing refinement */
+.club-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+.club-card-expanded {
+  align-items: flex-start;
+  gap: 16px;
+  min-width: 0;
+  min-height: 100%;
+  padding: 21px;
+}
+.club-card-content {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 9px;
+  min-width: 0;
+  flex: 1;
+}
+.club-card-content h3 {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.4;
+  letter-spacing: -0.015em;
+  overflow-wrap: anywhere;
+}
+.club-card-content p {
+  margin: 0;
+  line-height: 1.55;
+  gap: 6px;
+}
+.club-status-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  margin-top: 3px;
+}
+.club-status-row small {
+  line-height: 1.5;
+}
+.public-club-ranking {
+  margin-top: 5px;
+  padding: 13px;
+  gap: 14px;
+}
+.public-club-ranking strong {
+  font-size: 24px;
+  line-height: 1.1;
+}
+.club-profile-link {
+  margin-top: 4px;
+  line-height: 1.5;
+}
+@media (max-width: 760px) {
+  .club-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+  .club-card-expanded {
+    padding: 16px;
+    gap: 12px;
+  }
+}
+@media (max-width: 520px) {
+  .club-grid {
+    grid-template-columns: 1fr;
+  }
+  .club-card-expanded {
+    padding: 18px;
+  }
+}
+/* CLUB PROFILE LAYOUT — LIVE JSX SELECTORS */
+.club-profile-page {
+  width: 100%;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 42px clamp(18px, 5vw, 64px) 80px;
+}
+
+.club-profile-page .back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0 0 22px;
+  padding: 9px 0;
+  border: 0;
+  background: transparent;
+  color: #315b40;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.club-profile-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 25px;
+  padding: clamp(22px, 3vw, 34px);
+  background: #fff;
+  border: 1px solid #e2e8df;
+  border-radius: 16px;
+  box-shadow: 0 8px 28px rgba(24, 49, 31, .045);
+}
+
+.club-profile-identity {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  min-width: 0;
+}
+
+.club-profile-identity > div:last-child {
+  min-width: 0;
+}
+
+.club-profile-identity .eyebrow {
+  display: block;
+  margin-bottom: 9px;
+  line-height: 1.4;
+}
+
+.club-profile-identity h1 {
+  margin: 0;
+  font: 800 clamp(27px, 4vw, 39px)/1.15 Manrope, sans-serif;
+  letter-spacing: -.035em;
+  overflow-wrap: anywhere;
+}
+
+.club-profile-identity p {
+  margin: 7px 0 0;
+  color: #718075;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.club-profile-badge {
+  width: 82px;
+  height: 82px;
+  flex: 0 0 82px;
+  border: 1px solid #e1e9dc;
+  border-radius: 16px;
+  background: #f2f6ed;
+}
+
+.club-profile-details {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.club-profile-details > div {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 9px;
+  min-width: 0;
+  min-height: 86px;
+  padding: 15px 16px;
+  border: 1px solid #e7ece4;
+  border-radius: 10px;
+  background: #f8faf6;
+}
+
+.club-profile-details span {
+  color: #788579;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .12em;
+  line-height: 1.5;
+}
+
+.club-profile-details b {
+  color: #203c2b;
+  font: 800 15px/1.4 Manrope, sans-serif;
+  overflow-wrap: anywhere;
+}
+
+.club-description {
+  max-width: 760px;
+  margin: 0;
+  color: #657268;
+  font-size: 13px;
+  line-height: 1.8;
+}
+
+.club-profile-section {
+  margin-top: 38px;
+  min-width: 0;
+}
+
+.club-profile-section > .section-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 18px;
+  margin-bottom: 17px;
+}
+
+.club-profile-section .section-heading > div {
+  min-width: 0;
+}
+
+.club-profile-section .section-heading .eyebrow {
+  display: block;
+  margin-bottom: 7px;
+  line-height: 1.4;
+}
+
+.club-profile-section .section-heading h2 {
+  margin: 0;
+  color: #1b3023;
+  font: 800 clamp(21px, 2.5vw, 27px)/1.25 Manrope, sans-serif;
+  letter-spacing: -.025em;
+}
+
+.club-profile-section > .section-heading > span {
+  flex-shrink: 0;
+  color: #778579;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.club-profile-section > .empty {
+  padding: 24px;
+  line-height: 1.8;
+}
+
+.club-profile-section .table-wrap {
+  overflow-x: auto;
+  border: 1px solid #e3e9e0;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.club-profile-section table {
+  min-width: 560px;
+}
+
+.club-profile-section th {
+  padding: 15px 17px;
+  line-height: 1.5;
+}
+
+.club-profile-section td {
+  padding: 16px 17px;
+  line-height: 1.6;
+}
+
+.club-profile-section .club-cell {
+  min-width: 180px;
+}
+
+.club-competition-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.club-competition-card {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  padding: 21px;
+  border: 1px solid #e2e9df;
+  border-radius: 13px;
+  background: #fff;
+}
+
+.club-competition-card > span {
+  color: #728171;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.6;
+}
+
+.club-competition-card h3 {
+  margin: 0;
+  color: #203b2a;
+  font: 800 17px/1.4 Manrope, sans-serif;
+}
+
+.club-competition-card > p {
+  margin: 0;
+  color: #788579;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.club-position {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 15px;
+  border: 1px solid #e3ebdf;
+  border-radius: 9px;
+  background: #f6f9f3;
+}
+
+.club-position strong {
+  color: #1c4b30;
+  font: 800 25px/1.1 Manrope, sans-serif;
+}
+
+.club-position span {
+  color: #718075;
+  font-size: 10px;
+  text-align: right;
+}
+
+.club-competition-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.club-competition-stats span {
+  padding: 7px 9px;
+  border-radius: 6px;
+  background: #f1f4ee;
+  color: #536456;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.club-competition-card > small {
+  color: #849085;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.club-fixture-list,
+.club-discipline-list {
+  display: grid;
+  gap: 13px;
+}
+
+.club-fixture-card,
+.club-discipline-card {
+  display: grid;
+  gap: 15px;
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid #e2e9df;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.club-fixture-meta,
+.club-fixture-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 16px;
+  color: #778579;
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.club-fixture-teams {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+  padding: 10px 0;
+}
+
+.club-fixture-teams b {
+  color: #263a2d;
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.club-fixture-teams b:last-child {
+  text-align: right;
+}
+
+.club-fixture-teams .club-fixture-current {
+  color: #1d6038;
+}
+
+.club-fixture-teams strong {
+  color: #1b402b;
+  font: 800 19px/1.2 Manrope, sans-serif;
+  white-space: nowrap;
+}
+
+.club-discipline-card > div {
+  display: grid;
+  gap: 6px;
+}
+
+.club-discipline-card > div b {
+  color: #263a2d;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.club-discipline-card > div span,
+.club-discipline-card p,
+.club-discipline-card small {
+  color: #778579;
+  font-size: 11px;
+  line-height: 1.7;
+}
+
+.club-discipline-card > strong {
+  color: #8b4b2e;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.club-discipline-card p {
+  margin: 0;
+}
+
+.club-discipline-card small {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+/* Better separation between shirt number, player name and position */
+.pitch-player {
+  gap: 7px;
+  padding: 3px 2px;
+}
+
+.pitch-player b {
+  display: block;
+  width: 100%;
+  font-size: 11px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.pitch-player small {
+  display: block;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.pitch-shirt-number {
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  margin-bottom: 2px;
+}
+
+.lineup-pitch-heading,
+.lineup-pitch-footer {
+  padding: 15px 20px;
+  line-height: 1.6;
+  letter-spacing: .04em;
+}
+
+@media (max-width: 760px) {
+  .club-profile-page {
+    padding: 30px 5vw 60px;
+  }
+
+  .club-profile-header {
+    gap: 19px;
+    padding: 21px;
+  }
+
+  .club-profile-details {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .club-profile-details > div {
+    min-height: 78px;
+    padding: 12px;
+  }
+
+  .club-competition-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .club-profile-section {
+    margin-top: 30px;
+  }
+
+  .club-fixture-card,
+  .club-discipline-card {
+    padding: 16px;
+  }
+}
+
+@media (max-width: 520px) {
+  .club-profile-identity {
+    align-items: flex-start;
+    gap: 14px;
+  }
+
+  .club-profile-badge {
+    width: 58px;
+    height: 58px;
+    flex-basis: 58px;
+    border-radius: 12px;
+  }
+
+  .club-profile-identity h1 {
+    font-size: 25px;
+  }
+
+  .club-profile-details b {
+    font-size: 13px;
+  }
+
+  .club-profile-section > .section-heading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 7px;
+  }
+
+  .club-fixture-teams {
+    gap: 8px;
+  }
+
+  .club-fixture-teams b {
+    font-size: 11px;
+  }
+
+  .club-fixture-teams strong {
+    font-size: 16px;
+  }
+
+  .lineup-pitch {
+    min-height: 510px;
+    padding-left: 5px;
+    padding-right: 5px;
+  }
+
+  .pitch-player-row {
+    gap: 2px;
+  }
+
+  .pitch-player {
+    flex-basis: 78px;
+    gap: 5px;
+  }
+
+  .pitch-player b {
+    font-size: 9px;
+    line-height: 1.4;
+  }
+
+  .pitch-player small {
+    font-size: 8px;
+    line-height: 1.35;
+  }
+
+  .lineup-pitch-heading,
+  .lineup-pitch-footer {
+    align-items: flex-start;
+    padding: 12px;
+    font-size: 9px;
+  }
+}
