@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nairobi East Football — Live matches</title>
+<style>
+:root{font:16px system-ui,Segoe UI,sans-serif;color:#e9f9f2;background:#09221f}*{box-sizing:border-box}body{margin:0}main{max-width:1050px;margin:auto;padding:24px 16px 70px}header{display:flex;justify-content:space-between;gap:15px;align-items:center;flex-wrap:wrap}h1{font-size:clamp(1.6rem,4vw,2.5rem)}.muted{color:#b9d3c7}.status{color:#ffe0a0}section{background:#13372f;border:1px solid #346350;padding:16px;border-radius:14px;margin-top:16px}select,button{font:inherit;padding:9px;border-radius:7px;border:1px solid #62947c;background:#163c33;color:#fff}button{cursor:pointer}.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.row label{flex:1}.match{padding:12px;border-bottom:1px solid #426c56;display:grid;grid-template-columns:1fr auto;gap:12px}.score{font-weight:800;font-size:1.25rem}.small{font-size:.82rem;color:#b9d3c7}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px;border-bottom:1px solid #426c56}th{font-size:.85rem;color:#addec1}.scroll{overflow:auto}a{color:#b7ffdb}footer{margin-top:24px}
+</style>
+<script src="/nef-config.js"></script>
+</head>
+<body><main>
+<header><div><p class="muted">⚽ Nairobi East Football</p><h1>Live games, fixtures & results</h1></div><span class="status" id="status" role="status">Connecting…</span></header>
+<section><div class="row"><label for="competition">Competition<br><select id="competition"><option value="">Loading competitions…</option></select></label><label for="view">Matches<br><select id="view"><option value="all">All</option><option value="live">Live</option><option value="scheduled">Upcoming</option><option value="finished">Results</option></select></label><button id="refresh">Refresh</button></div><p class="small" id="updated">Provider data is cached by the football service.</p></section>
+<section><h2>Live now</h2><div id="live">Loading…</div></section>
+<section><h2>Fixtures and results</h2><div id="matches">Choose a competition.</div></section>
+<section><h2>Standings</h2><div class="scroll" id="standings">Choose a competition.</div></section>
+<footer class="small">Results are automatically supplied where API-Football covers the selected league. For unsupported local leagues, existing manual records remain authoritative. This page is read-only; administrative controls remain on the protected football service.</footer>
+</main>
+<script>
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const base = (window.NEF_FOOTBALL_API_BASE_URL || '').replace(/\/$/, '');
+  const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const date = value => { const d = new Date(value); return Number.isNaN(d.getTime()) ? 'TBD' : d.toLocaleString(); };
+  const fetchData = async path => {const r=await fetch(base+path, {headers:{'accept':'application/json'}});if(!r.ok)throw Error('Football API HTTP '+r.status);return r.json()};
+  function cards(data) {return data.length ? data.map(m => `<div class="match"><div><b>${esc(m.home_team)}</b> vs <b>${esc(m.away_team)}</b><div class="small">${esc(date(m.kickoff))} · ${esc(m.venue || 'Venue TBC')} · ${esc(m.source)}</div></div><div><div class="score">${m.home_goals == null || m.away_goals == null?'—':esc(m.home_goals)+' : '+esc(m.away_goals)}</div><div class="small">${esc(m.status)}</div></div></div>`).join('') : '<p class="muted">No matches currently available.</p>';}
+  function standings(groups) {const data=groups.flat();if(!data.length)return '<p class="muted">No table available yet.</p>';const derived=data[0].all===undefined;return '<table><thead><tr><th>#</th><th>Team</th><th>P</th><th>W</th><th>D</th><th>L</th><th>GD</th><th>Pts</th></tr></thead><tbody>'+data.map(r=>{const x=derived?{rank:r.rank,name:r.team,p:r.played,w:r.won,d:r.drawn,l:r.lost,gd:r.gd,pts:r.points}:{rank:r.rank,name:r.team?.name,p:r.all?.played,w:r.all?.win,d:r.all?.draw,l:r.all?.lose,gd:r.goalsDiff,pts:r.points};return '<tr>'+[x.rank,x.name,x.p,x.w,x.d,x.l,x.gd,x.pts].map(c=>'<td>'+esc(c)+'</td>').join('')+'</tr>'}).join('')+'</tbody></table>';}
+  async function loadSelection(){const id=$('competition').value;if(!id){$('matches').textContent='No competitions configured.';$('standings').textContent='No standings available.';return;}const q=encodeURIComponent($('view').value);const outcomes=await Promise.allSettled([fetchData(`/competitions/${id}/fixtures?status=${q}`),fetchData(`/competitions/${id}/standings`)]);$('matches').innerHTML=outcomes[0].status==='fulfilled'?cards(outcomes[0].value):esc(outcomes[0].reason.message);$('standings').innerHTML=outcomes[1].status==='fulfilled'?standings(outcomes[1].value.groups):esc(outcomes[1].reason.message);}
+  async function refresh(){if(!base||base.includes('REPLACE-WITH-')){$('status').textContent='Configure /nef-config.js first';return;}try{const [comps,live]=await Promise.all([fetchData('/competitions'),fetchData('/live')]);$('live').innerHTML=cards(live.matches);$('updated').textContent=live.last_synced_at?'Last successful live sync: '+date(live.last_synced_at):'No live provider sync completed yet';$('status').textContent=live.last_error?'Provider sync issue':'Connected';const previous=$('competition').value;$('competition').innerHTML='<option value="">Select competition</option>'+comps.map(c=>`<option value="${c.id}">${esc(c.name)} (${esc(c.season)})</option>`).join('');$('competition').value=comps.some(c=>String(c.id)===previous)?previous:String(comps[0]?.id||'');await loadSelection();}catch(e){$('status').textContent='Unable to connect';$('updated').textContent=e.message;}}
+  $('competition').addEventListener('change',()=>loadSelection().catch(e=>$('status').textContent=e.message));$('view').addEventListener('change',()=>loadSelection().catch(e=>$('status').textContent=e.message));$('refresh').addEventListener('click',refresh);refresh();setInterval(refresh,60000);
+})();
+</script></body></html>

@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#092a26" />
+  <title>Nairobi East Football · Live Centre</title>
+  <style>
+    :root{font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#eafaf3;background:#071c1c;color-scheme:dark}
+    *{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 85% -15%,#256e52aa,transparent 55%),#071c1c}
+    main{max-width:1120px;padding:26px 18px 80px;margin:auto}header{display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between;align-items:center;margin-bottom:28px}
+    h1{font-size:clamp(1.8rem,5vw,3rem);letter-spacing:-.05em;margin:.2em 0}h2{font-size:1.25rem;margin:0 0 15px}h3{margin:0;font-size:1rem}.eyebrow{color:#94dfba;font-size:.76rem;text-transform:uppercase;letter-spacing:.17em;font-weight:700}
+    .pill{display:inline-block;padding:6px 11px;border-radius:24px;background:#20533f;color:#c4ffe1;font-size:.82rem}
+    .muted{color:#a5c0b7}.panel{border:1px solid #34604f;background:#10302d;border-radius:16px;padding:22px;margin:17px 0;box-shadow:0 12px 35px #02100e52}
+    .flex{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.grow{flex:1}.stat{font-weight:700;color:#98f3bc}select,input,button{font:inherit}select,input{min-width:0;background:#0a2423;border:1px solid #507d69;color:#fff;padding:11px 13px;border-radius:9px}
+    input[type=number]{max-width:110px}button{border:0;background:#97f6b5;color:#06231b;font-weight:700;border-radius:9px;padding:11px 16px;cursor:pointer}button:hover{background:#d5ffdf}button.secondary{background:#245447;color:#e1fff1}button:disabled{opacity:.45;cursor:not-allowed}
+    .grid{display:grid;grid-template-columns:1.1fr .9fr;gap:18px}.card{border-radius:12px;border:1px solid #355c50;background:#0a2524;padding:15px;margin-bottom:11px}
+    .match{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center}.score{font-weight:800;font-size:1.25rem;font-variant-numeric:tabular-nums}
+    .tags{font-size:.77rem;color:#96ccaf}.live{color:#ffbf74}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{text-align:left;padding:11px 7px;border-bottom:1px solid #35584d;font-size:.87rem}th{color:#9bd5b5}td:first-child{max-width:140px;overflow-wrap:anywhere}
+    .scroll{overflow:auto}form{display:flex;flex-wrap:wrap;gap:9px;align-items:center;margin:16px 0}form label{font-size:.8rem;color:#bdd9ce;display:grid;gap:6px}form label input{width:100%}
+    details summary{cursor:pointer;font-weight:700}.msg{padding:11px;border:1px solid #507d69;border-radius:9px;color:#e3fcde;background:#173e34;margin-top:15px;white-space:pre-wrap}
+    .danger{color:#ffb7a2}footer{color:#8eaca3;font-size:.8rem;margin-top:26px}
+    @media(max-width:780px){.grid{grid-template-columns:1fr}header{align-items:flex-start}main{padding:22px 12px 60px}th,td{padding:9px 4px}}
+  </style>
+</head>
+<body>
+<main>
+  <header><div><div class="eyebrow">⚽ Live scores · fixtures · local leagues</div><h1>Nairobi East Football</h1><div class="muted">Community football, connected to the game.</div></div><div><span class="pill" id="connected">Connecting…</span></div></header>
+  <div class="panel"><div class="flex"><label class="grow">Competition<br><select id="competition" aria-label="Competition"><option value="">Choose competition</option></select></label><label>Matches<br><select id="filter" aria-label="Match filter"><option value="all">All</option><option value="live">Live</option><option value="scheduled">Upcoming</option><option value="finished">Completed</option></select></label><button class="secondary" id="refresh">Refresh</button></div><div class="muted" id="lastSync" style="margin-top:13px">Live feed refreshes every minute from the server cache.</div></div>
+  <div class="grid"><div><section class="panel"><div class="flex"><h2 class="grow">Match centre</h2><span id="count" class="pill">0 matches</span></div><div id="matches" aria-live="polite"><div class="muted">Select a competition to see matches.</div></div></section></div><div><section class="panel"><h2>League standings</h2><div id="standings" class="scroll"><div class="muted">Select a competition to see the table.</div></div></section><section class="panel"><h2>Live now</h2><div id="live" class="muted">Checking for live fixtures…</div></section></div></div>
+  <details class="panel"><summary>Administrator tools</summary><p class="muted">Only approved administrators should edit fixtures or initiate imports. Token stays in this browser tab and is not stored permanently.</p>
+    <form id="credentials"><label class="grow">Admin token<input id="token" type="password" autocomplete="off" placeholder="Server ADMIN_TOKEN" /></label><button type="submit" class="secondary">Use for this session</button></form>
+    <div class="flex"><button id="syncSeason" class="secondary">Import season + standings</button><button id="syncLive" class="secondary">Update live scores</button></div>
+    <h3 style="margin-top:20px">Find provider league ID</h3><form id="findLeague"><label>Country<input name="country" value="Kenya" required /></label><label>Season<input name="season" type="number" min="2000" max="2100" value="2026" required /></label><button type="submit" class="secondary">Find supported leagues</button></form><div id="leagueResults" class="tags"></div>
+    <h3 style="margin-top:20px">Add a competition</h3>
+    <form id="addLeague"><label>Name<input name="name" required placeholder="e.g. Eastlands Community League" /></label><label>Season start year<input name="season" type="number" min="2000" max="2100" required /></label><label>API-Football league ID (optional)<input name="provider_league_id" type="number" min="1" /></label><button type="submit">Add</button></form>
+    <h3>Enter a local match</h3>
+    <form id="addMatch"><label>Home team<input name="home_team" required /></label><label>Away team<input name="away_team" required /></label><label>Kickoff (local time)<input name="kickoff" type="datetime-local" required /></label><label>Status<select name="status"><option value="NS">Scheduled</option><option value="FT">Full-time</option><option value="1H">First half</option><option value="HT">Half-time</option><option value="2H">Second half</option></select></label><label>Home goals<input name="home_goals" type="number" min="0" /></label><label>Away goals<input name="away_goals" type="number" min="0" /></label><button type="submit">Save match</button></form>
+    <h3>Update an existing local match</h3><p class="muted">Choose a match ID listed under the match centre (only manually created matches can be edited).</p>
+    <form id="editMatch"><label>Match ID<input name="match_id" type="number" min="1" required /></label><label>Status<select name="status"><option value="FT">Full-time</option><option value="NS">Scheduled</option><option value="1H">First half</option><option value="HT">Half-time</option><option value="2H">Second half</option></select></label><label>Home goals<input name="home_goals" type="number" min="0" /></label><label>Away goals<input name="away_goals" type="number" min="0" /></label><button type="submit">Update</button></form>
+    <div class="msg" id="adminMsg" role="status">No changes made in this session.</div>
+  </details>
+  <footer>Scores depend on provider coverage and synchronization. Grassroots matches without coverage remain manually managed. Times are shown in your local timezone.</footer>
+</main>
+<script>
+const base='/api/v1'; let token='';
+const $=id=>document.getElementById(id);
+const escapeHTML=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function request(path,options={}){const r=await fetch(base+path,{...options,headers:{...(options.body?{'content-type':'application/json'}:{}),...(token?{'x-admin-token':token}:{}),...(options.headers||{})}});const v=await r.json().catch(()=>({}));if(!r.ok)throw Error(typeof v.detail==='string'?v.detail:`HTTP ${r.status}`);return v;}
+const date=x=>{if(!x)return 'TBD';const d=new Date(x);return isNaN(d)?'TBD':d.toLocaleString([],{dateStyle:'medium',timeStyle:'short'})};
+function card(m){const score=m.home_goals==null?'vs':`${m.home_goals} – ${m.away_goals}`;return `<div class="card match"><div><strong>${escapeHTML(m.home_team)}</strong><br><strong>${escapeHTML(m.away_team)}</strong><div class="tags">${escapeHTML(date(m.kickoff))} · ${escapeHTML(m.venue||'Venue TBC')} · #${m.id} (${m.source})</div></div><div style="text-align:right"><div class="score">${escapeHTML(score)}</div><div class="tags ${['1H','2H','HT','LIVE'].includes(m.status)?'live':''}">${escapeHTML(m.status)}</div></div></div>`}
+function table(groups){const data=groups.flat();if(!data.length)return '<p class="muted">No standings available yet.</p>';const derived=data[0].all!==undefined?false:true;
+  const get=r=>derived?{rank:r.rank,name:r.team,p:r.played,w:r.won,d:r.drawn,l:r.lost,gd:r.gd,pts:r.points}:{rank:r.rank,name:r.team?.name,p:r.all?.played,w:r.all?.win,d:r.all?.draw,l:r.all?.lose,gd:r.goalsDiff,pts:r.points};
+  return `<table><thead><tr><th>#</th><th>Team</th><th>P</th><th>W</th><th>D</th><th>L</th><th>GD</th><th>Pts</th></tr></thead><tbody>${data.map(v=>{const r=get(v);return `<tr><td>${escapeHTML(r.rank)}</td><td>${escapeHTML(r.name)}</td><td>${escapeHTML(r.p)}</td><td>${escapeHTML(r.w)}</td><td>${escapeHTML(r.d)}</td><td>${escapeHTML(r.l)}</td><td>${escapeHTML(r.gd)}</td><td class="stat">${escapeHTML(r.pts)}</td></tr>`}).join('')}</tbody></table>`;
+}
+async function loadCompetitions(){try{const items=await request('/competitions');const previous=$('competition').value;$('competition').innerHTML='<option value="">Choose competition</option>'+items.map(x=>`<option value="${x.id}">${escapeHTML(x.name)} · ${x.season}${x.provider_league_id?' · API':''}</option>`).join('');$('competition').value=items.some(i=>String(i.id)===previous)?previous:String(items[0]?.id||'');await loadSelected()}catch(e){$('connected').textContent='Disconnected';$('matches').textContent=e.message}}
+async function loadSelected(){const id=$('competition').value;if(!id){$('matches').textContent='No competitions yet. An administrator can add one below.';$('standings').textContent='No table yet.';$('count').textContent='0 matches';return}
+  const [f,s]=await Promise.allSettled([request(`/competitions/${id}/fixtures?status=${$('filter').value}`),request(`/competitions/${id}/standings`)]);
+  if(f.status==='fulfilled'){$('matches').innerHTML=f.value.length?f.value.map(card).join(''):'<p class="muted">No matches in this view.</p>';$('count').textContent=`${f.value.length} matches`}
+  else $('matches').textContent=f.reason.message;
+  if(s.status==='fulfilled'){$('standings').innerHTML=table(s.value.groups);$('standings').insertAdjacentHTML('beforeend',`<p class="tags">Source: ${escapeHTML(s.value.source)}${s.value.notice?' · '+escapeHTML(s.value.notice):''}</p>`)}else $('standings').textContent=s.reason.message;
+}
+async function loadLive(){try{const out=await request('/live');$('live').innerHTML=out.matches.length?out.matches.map(card).join(''):'No tracked matches live right now.';$('lastSync').textContent=out.last_synced_at?`Provider sync: ${date(out.last_synced_at)}${out.last_error?' · Last attempt failed':''}`:'Live provider not synchronized yet';$('connected').textContent=out.last_error?'Sync issue':'Connected';}catch(e){$('connected').textContent='Disconnected';$('live').textContent=e.message}}
+function adminResult(message,failed=false){$('adminMsg').textContent=message;$('adminMsg').className='msg'+(failed?' danger':'')}
+async function act(fn){try{await fn();await Promise.all([loadCompetitions(),loadLive()])}catch(e){adminResult(e.message,true)}}
+$('credentials').onsubmit=e=>{e.preventDefault();token=$('token').value;$('token').value='';adminResult(token?'Token saved for this tab.':'Token cleared.')};
+$('syncSeason').onclick=()=>act(async()=>{adminResult('Importing…');const v=await request('/sync/run?mode=season',{method:'POST'});adminResult(JSON.stringify(v.results,null,2))});
+$('syncLive').onclick=()=>act(async()=>{adminResult('Syncing…');const v=await request('/sync/run?mode=live',{method:'POST'});adminResult(JSON.stringify(v.results,null,2))});
+$('findLeague').onsubmit=e=>{e.preventDefault();act(async()=>{const f=new FormData(e.target);const qs=new URLSearchParams({country:f.get('country'),season:f.get('season')});const data=await request('/provider/leagues?'+qs);$('leagueResults').textContent=data.leagues.length?data.leagues.map(x=>`${x.id} · ${x.name} (${x.type||'competition'})`).join(' | '):'No provider leagues found for the chosen country/season.';adminResult('League discovery complete: '+data.leagues.length+' competition(s).')})};
+$('addLeague').onsubmit=e=>{e.preventDefault();act(async()=>{const f=new FormData(e.target);const id=f.get('provider_league_id');await request('/competitions',{method:'POST',body:JSON.stringify({name:f.get('name'),season:Number(f.get('season')),provider_league_id:id?Number(id):null})});e.target.reset();adminResult('Competition created.')})};
+$('addMatch').onsubmit=e=>{e.preventDefault();act(async()=>{if(!$('competition').value)throw Error('Select a competition first');const f=new FormData(e.target),local=new Date(f.get('kickoff'));if(isNaN(local))throw Error('Enter kickoff time');const home=f.get('home_goals'),away=f.get('away_goals');const v={competition_id:Number($('competition').value),home_team:f.get('home_team'),away_team:f.get('away_team'),kickoff:local.toISOString(),status:f.get('status'),home_goals:home===''?null:Number(home),away_goals:away===''?null:Number(away)};await request('/matches',{method:'POST',body:JSON.stringify(v)});e.target.reset();adminResult('Local match saved.')})};
+$('editMatch').onsubmit=e=>{e.preventDefault();act(async()=>{const f=new FormData(e.target),home=f.get('home_goals'),away=f.get('away_goals');await request('/matches/'+Number(f.get('match_id')),{method:'PATCH',body:JSON.stringify({status:f.get('status'),home_goals:home===''?null:Number(home),away_goals:away===''?null:Number(away)})});e.target.reset();adminResult('Manual match updated.')})};
+$('competition').onchange=()=>loadSelected().catch(e=>adminResult(e.message,true));$('filter').onchange=()=>loadSelected().catch(e=>adminResult(e.message,true));
+$('refresh').onclick=()=>{loadSelected();loadLive()};loadCompetitions();loadLive();setInterval(()=>{loadSelected();loadLive()},60000);
+</script>
+</body>
+</html>
