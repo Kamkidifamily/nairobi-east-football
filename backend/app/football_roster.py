@@ -8,6 +8,9 @@ import hashlib
 import io
 import json
 import os
+from datetime import date
+from pathlib import Path
+from urllib.parse import urlparse
 from collections import Counter
 
 import httpx
@@ -217,6 +220,8 @@ def preview(db, competition_id, rows, provider=True):
 def apply_plan(db, competition_id, rows, provider, expected_hash=None):
     """Caller commits or rolls back once; re-check all decisions inside transaction."""
     from .football_live import FootballTeamLink
+    if competition_id == 2:
+        raise HTTPException(403, 'Zone B pilot is read-only for roster operations')
     # Serialize competing enrollment transactions for this local competition on PostgreSQL.
     if db.query(models.Competition).filter_by(id=competition_id).with_for_update().first() is None:
         raise HTTPException(404, 'Competition not found')
@@ -249,11 +254,65 @@ def commit_plan(db, competition_id, rows, provider, expected_hash=None):
         raise
 
 
+def verified_evidence(rows, competition_id, league_id, season):
+    """Fail closed unless a *pinned*, operator-reviewed official registration artifact
+    independently enumerates the EXACT provider roster for this competition/season.
+    No downloads or standing-table claims are accepted as evidence.
+    """
+    evidence_path = os.getenv('NEF_ROSTER_VERIFIED_EVIDENCE_PATH', '')
+    pinned_digest = os.getenv('NEF_ROSTER_VERIFIED_EVIDENCE_SHA256', '')
+    if not evidence_path or len(pinned_digest) != 64 or any(c not in '0123456789abcdef' for c in pinned_digest):
+        raise HTTPException(403, 'Pinned verified registration evidence is required; roster enrollment disabled')
+    try:
+        path = Path(evidence_path).resolve(strict=True)
+        if not path.is_file() or path.stat().st_size > 128_000:
+            raise ValueError('Evidence is missing or too large')
+        raw = path.read_bytes()
+        if hashlib.sha256(raw).hexdigest() != pinned_digest:
+            raise ValueError('Evidence digest changed')
+        evidence = json.loads(raw)
+        source = evidence['source_url']
+        parsed = urlparse(source)
+        if (parsed.scheme != 'https' or parsed.hostname != 'fkfnairobieast.co.ke'
+                or parsed.username or parsed.password or parsed.port
+                or not parsed.path.startswith(('/registrations/', '/rosters/'))):
+            raise ValueError('Source must be an explicit branch registration roster URL')
+        if (evidence['evidence_type'] != 'official_registration_roster'
+                or evidence['season'] != '2026/27'
+                or evidence['competition_id'] != competition_id
+                or evidence['provider_league_id'] != league_id
+                or evidence['provider_season'] != season
+                or evidence['season_verified'] is not True
+                or evidence['registration_roster_verified'] is not True
+                or evidence['complete_roster_verified'] is not True
+                or not isinstance(evidence['verified_by'], str)
+                or len(evidence['verified_by'].strip()) < 3
+                or date.fromisoformat(evidence['verified_on']) > date.today()):
+            raise ValueError('Registration review is incomplete or scope mismatched')
+        official = evidence['registered_teams']
+        if (not isinstance(official, list) or not official or len(official) > 500
+                or any(not isinstance(n, str) or not normal(n) for n in official)):
+            raise ValueError('Invalid official registration list')
+        official_names = [normal(name) for name in official]
+        provider_names = [normal(str(row.get('name') or '')) for row in rows]
+        if (len(set(official_names)) != len(official_names)
+                or len(set(provider_names)) != len(provider_names)
+                or Counter(official_names) != Counter(provider_names)):
+            raise ValueError('Provider roster differs from verified official registration roster')
+        return {'source_url': source, 'evidence_sha256': pinned_digest,
+                'verified_by': evidence['verified_by'], 'verified_on': evidence['verified_on']}
+    except (OSError, ValueError, TypeError, KeyError, json.JSONDecodeError) as exc:
+        raise HTTPException(403, 'Verified registration evidence invalid or mismatched; no enrollment') from exc
+
+
 async def auto_enroll(client, competition_id, league_id, season):
     """Invoked before fixture sync only when operator opts into automatic writes."""
+    if competition_id == 2:
+        return None  # Zone B pilot never writes, regardless of flags or evidence.
     if not writes_enabled() or os.getenv('API_FOOTBALL_AUTO_ENROLL', 'false').lower() != 'true':
         return None
     rows = await provider_rows(client, league_id, season)
+    verified_evidence(rows, competition_id, league_id, season)
     db = SessionLocal()
     try:
         link = _mapping(db, competition_id)
@@ -292,6 +351,7 @@ def install(router, current_admin):
             link = _mapping(db, body.competition_id)
             async with httpx.AsyncClient(base_url=API_URL, timeout=20.0) as client:
                 rows = await provider_rows(client, link.provider_league_id, link.provider_season)
+            verified_evidence(rows, body.competition_id, link.provider_league_id, link.provider_season)
             return commit_plan(db, body.competition_id, rows, True, body.preview_hash)
         finally:
             db.close()
@@ -304,6 +364,8 @@ def install(router, current_admin):
         db = SessionLocal()
         try:
             _competition(db, body.competition_id)
+            if body.competition_id == 2:
+                raise HTTPException(403, 'Zone B pilot is read-only for roster operations')
             if len({x.club_id for x in body.assignments}) != len(body.assignments):
                 raise HTTPException(422, 'Duplicate club in verified groups')
             for item in body.assignments:

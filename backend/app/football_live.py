@@ -444,3 +444,5 @@ def install(app, current_admin, broadcast):
 
     football_roster.install(router, current_admin)
     app.include_router(router)
+    from . import football_sources
+    football_sources.install(app, current_admin)
