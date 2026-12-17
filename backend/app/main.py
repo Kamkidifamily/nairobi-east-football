@@ -1090,12 +1090,14 @@ async def update_match(item_id: int, data: schemas.MatchIn, db: Session=Depends(
     obj=db.get(models.Match,item_id)
     if not obj: raise HTTPException(404,"Match not found")
     validate_match(data,db)
+    football_live.protect_manual_edit(db, item_id)
     for k,v in data.model_dump().items(): setattr(obj,k,v)
     db.commit(); db.refresh(obj); await live.broadcast({"type":"match_updated","match_id":obj.id}); return obj
 @app.delete("/api/matches/{item_id}")
 def delete_match(item_id: int, db: Session=Depends(get_db), _: models.AdminUser=Depends(current_admin)):
     obj=db.get(models.Match,item_id)
     if not obj: raise HTTPException(404,"Match not found")
+    football_live.protect_manual_edit(db, item_id, deleting=True)
     db.delete(obj); db.commit(); return {"deleted":True}
 
 @app.get("/api/matches/{match_id}/events", response_model=list[schemas.MatchEventOut])
@@ -2149,3 +2151,7 @@ def dashboard(db: Session=Depends(get_db),_: models.AdminUser=Depends(current_ad
 
 
 
+
+# Opt-in API-Football extension; uses existing SQLAlchemy DB, admin auth and websocket.
+from . import football_live
+football_live.install(app, current_admin, live.broadcast)

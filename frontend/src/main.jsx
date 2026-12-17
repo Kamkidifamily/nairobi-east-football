@@ -1,3 +1,4 @@
+import './live-scores.jsx';
 import React,{useEffect,useMemo,useState} from 'react';import{createRoot}from'react-dom/client';import{Menu,X,CalendarDays,Trophy,Shield,Newspaper,MapPin,Users,Search,ArrowUpRight,ChevronDown,ChevronRight,Clock3,LockKeyhole,Plus,LogOut,LayoutDashboard,CheckCircle2,AlertCircle,Filter,ChartNoAxesCombined}from'lucide-react';import'./style.css';
 const API=import.meta.env.VITE_API_URL||'http://localhost:8000/api';
 async function request(path,opts={}){const token=localStorage.getItem('ne_token');const isForm=opts.body instanceof FormData;const headers={...(isForm?{}:{'Content-Type':'application/json'}),...(token?{Authorization:`Bearer ${token}`} :{}),...(opts.headers||{})};const res=await fetch(API+path,{...opts,headers});if(!res.ok){const e=await res.json().catch(()=>({detail:'Request failed'}));throw Error(e.detail||'Request failed')}return res.status===204?null:res.json()}
