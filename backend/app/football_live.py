@@ -18,6 +18,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Mapped, Session, mapped_column
 
 from . import models
+from . import football_roster
 from .database import Base, SessionLocal, engine
 
 log = logging.getLogger(__name__)
@@ -84,7 +85,7 @@ class FootballSyncState(Base):
     last_error: Mapped[str] = mapped_column(String(500), default="")
 
 
-TABLES = [FootballCompetitionLink.__table__, FootballTeamLink.__table__, FootballFixtureLink.__table__, FootballSyncState.__table__]
+TABLES = [FootballCompetitionLink.__table__, FootballTeamLink.__table__, FootballFixtureLink.__table__, FootballSyncState.__table__, football_roster.VerifiedRosterGroup.__table__]
 
 
 def enabled() -> bool:
@@ -270,6 +271,15 @@ async def run_sync(broadcast) -> dict:
                     db.add(state)
                 state.last_attempt = utcnow()
                 db.commit()
+                # Opt-in: enroll safe exact matches before fixture sync; failure cannot rewrite manual data.
+                try:
+                    roster_summary = await football_roster.auto_enroll(client, competition_id, league_id, season)
+                    if roster_summary:
+                        for action, amount in roster_summary.items():
+                            counts['roster_' + action] = counts.get('roster_' + action, 0) + amount
+                except Exception as roster_error:
+                    log.warning('Roster enrollment skipped for %s: %s', scope, roster_error)
+                    counts['roster_errors'] = counts.get('roster_errors', 0) + 1
                 fixtures = await fetch_fixtures(client, league_id, season)
                 for item in fixtures:
                     # Refuse cross-league data accidentally returned upstream.
@@ -432,4 +442,5 @@ def install(app, current_admin, broadcast):
             except asyncio.CancelledError:
                 pass
 
+    football_roster.install(router, current_admin)
     app.include_router(router)
