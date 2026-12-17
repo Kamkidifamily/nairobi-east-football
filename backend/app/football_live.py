@@ -41,7 +41,7 @@ def status_for(code: str) -> str | None:
     if code in LIVE:
         return "Live"
     if code in FINISHED:
-        return os.getenv("API_FOOTBALL_FINISHED_STATUS", "Completed")
+        return os.getenv("API_FOOTBALL_FINISHED_STATUS", "Played")
     if code in UPCOMING:
         return "Scheduled"
     return OTHER.get(code)

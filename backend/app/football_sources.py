@@ -8,10 +8,12 @@ from difflib import SequenceMatcher
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Query
+from sqlalchemy import inspect
 from pydantic import BaseModel, Field
 
 from . import models
 from .database import SessionLocal
+from . import football_roster
 
 OFFICIAL_SITE = 'https://fkfnairobieast.co.ke'
 SEASON = '2026/27'
@@ -172,9 +174,100 @@ async def provider_candidates():
         return {'status': 'provider_query_failed', 'suggestions': []}
 
 
+async def roster_status(db, client=None):
+    """Read-only 13-competition status and optional provider roster previews.
+
+    No DB flush/commit and no provider sync. A preview or AI match cannot
+    authorize enrollment; only verified_evidence can report a passing gate.
+    """
+    from .football_live import (FootballCompetitionLink, FootballFixtureLink,
+                                FootballTeamLink, FootballSyncState)
+    with db.no_autoflush:
+        catalog = validated_catalog(db)
+        def safe_rows(model):
+            # Integration tables are only created if the optional provider sync
+            # was enabled at startup; dashboard must work in its default-off state.
+            return db.query(model).all() if inspect(db.get_bind()).has_table(model.__tablename__) else []
+
+        links = {x.competition_id: x for x in safe_rows(FootballCompetitionLink)}
+        entries = db.query(models.CompetitionEntry).all()
+        matches = db.query(models.Match).all()
+        fixture_links = safe_rows(FootballFixtureLink)
+        mapped = safe_rows(FootballTeamLink)
+        sync_states = {x.scope: x for x in safe_rows(FootballSyncState)}
+        readonly = football_roster.readonly_competition_ids()
+        records = []
+        for entry in catalog:
+            cid = entry['competition_id']
+            source_candidates = []
+            if cid == PILOT_ID and (entry['category'], entry['level'], entry['zone']) == PILOT:
+                clubs = db.query(models.Club).all()
+                source_candidates = [{'name': name, 'evidence_type': 'partial_standings',
+                                      **candidate_matches(name, clubs)}
+                                     for _, name in PUBLISHED_PILOT]
+            link = links.get(cid)
+            fixture_ids = {m.id for m in matches if m.competition_id == cid}
+            imported = [x for x in fixture_links if x.competition_id == cid and x.match_id in fixture_ids]
+            scope = f'{link.provider_league_id}:{link.provider_season}' if link else None
+            sync_state = sync_states.get(scope)
+            record = {**entry, 'source_candidates': source_candidates,
+                'provider': {'linked': bool(link),
+                    'league_id': link.provider_league_id if link else None,
+                    'season': link.provider_season if link else None,
+                    'mapped_clubs': sum(x.competition_id == cid for x in mapped)},
+                'enrollment': {'enrolled_clubs': sum(x.competition_id == cid for x in entries)},
+                'matches': {'total': len(fixture_ids), 'provider_imported': len(imported),
+                    'manual_locked': sum(x.manual_lock for x in imported),
+                    'last_sync_success': sync_state.last_success.isoformat() if sync_state and sync_state.last_success else None},
+                'read_only': cid in readonly,
+                'roster_writes_enabled': football_roster.writes_enabled(),
+                'auto_enroll_enabled': (football_roster.writes_enabled() and
+                    os.getenv('API_FOOTBALL_AUTO_ENROLL', 'false').lower() == 'true'),
+                'evidence_gate': ('configured_unchecked' if
+                    os.getenv('NEF_ROSTER_VERIFIED_EVIDENCE_PATH') and
+                    os.getenv('NEF_ROSTER_VERIFIED_EVIDENCE_SHA256') else 'not_configured'),
+                'preview_status': 'not_linked',
+                'preview': None}
+            records.append((record, link))
+
+        for record, link in records:
+            if not link:
+                continue
+            record['preview_status'] = 'key_not_configured' if not os.getenv('API_FOOTBALL_KEY') else 'not_requested'
+            if client is None or not os.getenv('API_FOOTBALL_KEY'):
+                continue
+            try:
+                rows = await football_roster.provider_rows(client, link.provider_league_id, link.provider_season)
+                result = football_roster.preview(db, link.competition_id, rows)
+                record['preview'] = result
+                record['preview_status'] = 'ok'
+                try:
+                    football_roster.verified_evidence(rows, link.competition_id,
+                                                      link.provider_league_id, link.provider_season)
+                    record['evidence_gate'] = 'pinned_verified'
+                except HTTPException:
+                    record['evidence_gate'] = 'missing_invalid_or_mismatched'
+            except (HTTPException, httpx.HTTPError, ValueError, TypeError):
+                record['preview_status'] = 'provider_unavailable'
+        return {'competitions': [record for record, _ in records],
+                'source': 'read_only', 'ai_authorizes_enrollment': False}
+
+
 def install(app, current_admin):
     router = APIRouter(prefix='/api/football/sources', tags=['Football sources'],
                        dependencies=[Depends(current_admin)])
+
+    @router.get('/status')
+    async def status():
+        db = SessionLocal()
+        try:
+            if os.getenv('API_FOOTBALL_KEY'):
+                async with httpx.AsyncClient(base_url='https://v3.football.api-sports.io', timeout=20.0) as client:
+                    return await roster_status(db, client)
+            return await roster_status(db)
+        finally:
+            db.rollback()  # Status is always read-only, even on partial provider failure.
+            db.close()
 
     @router.get('/catalog')
     def catalog():

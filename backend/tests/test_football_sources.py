@@ -7,7 +7,8 @@ from sqlalchemy.orm import Session
 from app import models
 from app.database import Base
 from app.football_sources import (candidate_matches, discover, expected_competitions,
-                                  validated_catalog, PILOT_ID)
+                                  validated_catalog, roster_status, PILOT_ID)
+from app.football_live import FootballCompetitionLink
 
 
 @pytest.fixture
@@ -23,6 +24,62 @@ def db(tmp_path):
         session.commit()
         yield session
     engine.dispose()
+
+
+def test_status_covers_all_13_without_writes(db, monkeypatch):
+    import asyncio
+    monkeypatch.delenv('API_FOOTBALL_KEY', raising=False)
+    monkeypatch.delenv('NEF_ROSTER_VERIFIED_EVIDENCE_PATH', raising=False)
+    monkeypatch.delenv('NEF_ROSTER_VERIFIED_EVIDENCE_SHA256', raising=False)
+    db.add(FootballCompetitionLink(competition_id=1, provider_league_id=178, provider_season=2026))
+    club = db.query(models.Club).one()
+    db.add(models.CompetitionEntry(competition_id=1, club_id=club.id))
+    db.commit()
+    before = db.query(models.CompetitionEntry).count()
+    report = asyncio.run(roster_status(db))
+    assert len(report['competitions']) == 13
+    linked = next(x for x in report['competitions'] if x['competition_id'] == 1)
+    assert linked['provider']['league_id'] == 178
+    assert linked['enrollment']['enrolled_clubs'] == 1
+    assert linked['preview'] is None and linked['preview_status'] == 'key_not_configured'
+    assert linked['evidence_gate'] == 'not_configured'
+    assert next(x for x in report['competitions'] if x['competition_id'] == 2)['read_only']
+    assert db.query(models.CompetitionEntry).count() == before
+    assert not db.new and not db.dirty
+
+
+def test_status_provider_preview_never_authorizes_enrollment(db, monkeypatch):
+    import asyncio
+    import app.football_roster as roster
+    monkeypatch.setenv('API_FOOTBALL_KEY', 'fake-key')
+    db.add(FootballCompetitionLink(competition_id=1, provider_league_id=178, provider_season=2026))
+    db.commit()
+    async def fake_provider(client, league_id, season):
+        return [{'id': 98, 'name': 'New Njiru FC'}, {'id': 99, 'name': 'Unknown Club'}]
+    monkeypatch.setattr(roster, 'provider_rows', fake_provider)
+    report = asyncio.run(roster_status(db, client=object()))
+    item = next(x for x in report['competitions'] if x['competition_id'] == 1)
+    assert item['preview_status'] == 'ok'
+    assert item['preview']['summary'] == {'add': 1, 'skip': 0, 'review': 1}
+    assert item['evidence_gate'] == 'missing_invalid_or_mismatched'
+    assert not report['ai_authorizes_enrollment']
+    assert db.query(models.CompetitionEntry).count() == 0
+    assert not db.new and not db.dirty
+
+
+def test_status_endpoint_requires_admin(db, monkeypatch):
+    from fastapi import FastAPI, HTTPException
+    from fastapi.testclient import TestClient
+    import app.football_sources as source_module
+    monkeypatch.delenv('API_FOOTBALL_KEY', raising=False)
+    monkeypatch.setattr(source_module, 'SessionLocal', lambda: db)
+    app = FastAPI()
+    def admin():
+        raise HTTPException(401, 'Admin only')
+    source_module.install(app, admin)
+    with TestClient(app) as client:
+        denied = client.get('/api/football/sources/status')
+        assert denied.status_code == 401
 
 
 def test_complete_catalog_is_read_only_and_structurally_correct(db):

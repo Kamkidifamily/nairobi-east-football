@@ -58,6 +58,25 @@ class OfficialRoster(BaseModel):
     preview_hash: str | None = None
 
 
+def readonly_competition_ids():
+    """Explicit operator policy; default retains the Zone B pilot lock.
+
+    The empty value deliberately disables the ID lock, not the write/evidence gates.
+    Invalid policy fails closed instead of silently permitting enrollment.
+    """
+    raw = os.getenv('NEF_ROSTER_READONLY_COMPETITION_IDS', '2').strip()
+    if not raw:
+        return set()
+    values = [token.strip() for token in raw.split(',')]
+    if any(not token.isdecimal() or int(token) <= 0 for token in values):
+        raise HTTPException(503, 'Invalid NEF_ROSTER_READONLY_COMPETITION_IDS setting')
+    return {int(token) for token in values}
+
+
+def roster_readonly(competition_id):
+    return competition_id in readonly_competition_ids()
+
+
 def writes_enabled():
     return os.getenv('API_FOOTBALL_ROSTER_WRITE_ENABLED', 'false').lower() == 'true'
 
@@ -220,8 +239,8 @@ def preview(db, competition_id, rows, provider=True):
 def apply_plan(db, competition_id, rows, provider, expected_hash=None):
     """Caller commits or rolls back once; re-check all decisions inside transaction."""
     from .football_live import FootballTeamLink
-    if competition_id == 2:
-        raise HTTPException(403, 'Zone B pilot is read-only for roster operations')
+    if roster_readonly(competition_id):
+        raise HTTPException(403, 'Competition is read-only for roster operations')
     # Serialize competing enrollment transactions for this local competition on PostgreSQL.
     if db.query(models.Competition).filter_by(id=competition_id).with_for_update().first() is None:
         raise HTTPException(404, 'Competition not found')
@@ -307,8 +326,8 @@ def verified_evidence(rows, competition_id, league_id, season):
 
 async def auto_enroll(client, competition_id, league_id, season):
     """Invoked before fixture sync only when operator opts into automatic writes."""
-    if competition_id == 2:
-        return None  # Zone B pilot never writes, regardless of flags or evidence.
+    if roster_readonly(competition_id):
+        return None  # Read-only policy wins even with both write flags enabled.
     if not writes_enabled() or os.getenv('API_FOOTBALL_AUTO_ENROLL', 'false').lower() != 'true':
         return None
     rows = await provider_rows(client, league_id, season)
@@ -364,8 +383,8 @@ def install(router, current_admin):
         db = SessionLocal()
         try:
             _competition(db, body.competition_id)
-            if body.competition_id == 2:
-                raise HTTPException(403, 'Zone B pilot is read-only for roster operations')
+            if roster_readonly(body.competition_id):
+                raise HTTPException(403, 'Competition is read-only for roster operations')
             if len({x.club_id for x in body.assignments}) != len(body.assignments):
                 raise HTTPException(422, 'Duplicate club in verified groups')
             for item in body.assignments:

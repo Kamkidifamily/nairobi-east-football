@@ -38,6 +38,13 @@ def fixture(fid=101, home='Nairobi East FC', away='Rivals United', score=(0, 0),
     return {'fixture': {'id': fid, 'date': kickoff.isoformat(), 'status': {'short': code}, 'venue': {'name': 'Local ground'}}, 'league': {'id': 1234, 'season': 2026, 'round': 'Round 1'}, 'teams': {'home': {'id': 17, 'name': home}, 'away': {'id': 19, 'name': away}}, 'goals': {'home': score[0], 'away': score[1]}}
 
 
+def test_finished_status_counts_in_standings(monkeypatch):
+    monkeypatch.delenv('API_FOOTBALL_FINISHED_STATUS', raising=False)
+    assert status_for('FT') == status_for('AET') == status_for('PEN') == 'Played'
+    monkeypatch.setenv('API_FOOTBALL_FINISHED_STATUS', 'Played')
+    assert status_for('FT') == 'Played'
+
+
 def test_normalize_status_and_invalid_payload():
     assert normalized('Nairobi East F.C.') == 'nairobieastfc'
     assert status_for('NS') == 'Scheduled'
